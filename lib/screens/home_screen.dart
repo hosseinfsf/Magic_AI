@@ -7,6 +7,9 @@ import '../core/theme/app_theme.dart';
 import '../widgets/hafez_widget.dart';
 import '../widgets/typing_indicator.dart';
 import '../services/gemini_service.dart';
+import '../services/ai/ai_service.dart';
+import '../services/ai/ai_settings.dart';
+import '../services/ai/chat_message.dart' as ai_msg;
 import '../providers/chat_provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/chat_message.dart';
@@ -252,7 +255,19 @@ class _HomeScreenState extends State<HomeScreen> {
     // Generate and add AI response
     try {
       chatProvider.setLoading(true);
-      final response = await _geminiService.sendMessage(text, Provider.of<SettingsProvider>(context, listen: false));
+      // اگر کاربر کلید شخصی (BYOK) ثبت کرده، زنجیره‌ی چندارائه‌دهنده با
+      // fallback خودکار (Gemini/Groq/OpenRouter/سفارشی/آفلاین) استفاده می‌شود؛
+      // وگرنه مسیر قبلی Gemini حفظ می‌شود.
+      final aiSettings = Provider.of<AiSettings>(context, listen: false);
+      final String response;
+      if (aiSettings.hasByokChain) {
+        final result = await AiService(aiSettings)
+            .chat([ai_msg.AiChatMessage.user(text)]);
+        response = result.text;
+      } else {
+        response = await _geminiService.sendMessage(
+            text, Provider.of<SettingsProvider>(context, listen: false));
+      }
       final aiMessage = ChatMessage(id: '', text: response, isUser: false, timestamp: DateTime.now());
       chatProvider.addMessage(aiMessage);
     } catch (e) {

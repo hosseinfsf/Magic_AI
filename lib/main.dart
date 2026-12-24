@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 // --- App Structure ---
 import 'core/theme/app_theme.dart';
 import 'providers/chat_provider.dart';
+import 'services/ai/ai_settings.dart';
 import 'providers/settings_provider.dart';
 import 'providers/task_provider.dart';
 import 'providers/user_provider.dart';
@@ -37,6 +38,8 @@ class ManaApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => TaskProvider()..loadTasks()),
         ChangeNotifierProvider(
             create: (_) => SettingsProvider()..loadSettings()),
+        // لایه‌ی چندارائه‌دهنده‌ی AI (BYOK + fallback) منتقل‌شده از MY_Mana
+        ChangeNotifierProvider(create: (_) => AiSettings()..load()),
       ],
       child: MaterialApp(
         title: 'مانا - دستیار هوشمند',

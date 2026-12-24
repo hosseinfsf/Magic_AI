@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'jalali.dart';
 
 /// کلاس کمکی برای توابع عمومی
 class AppHelper {
@@ -15,8 +16,8 @@ class AppHelper {
 
   /// فرمت کردن تاریخ شمسی
   static String formatJalaliDate(DateTime date) {
-    // در پروژه واقعی از shamsi_date استفاده کنید
-    return DateFormat('yyyy/MM/dd', 'fa').format(date);
+    // تبدیل‌گر شمسی مستقل منتقل‌شده از MY_Mana (بدون پکیج بیرونی)
+    return JalaliDate.fromDateTime(date).formatFull(date);
   }
 
   /// بررسی اینکه آیا متن خالی است
