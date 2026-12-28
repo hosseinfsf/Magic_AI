@@ -65,9 +65,6 @@ flutter:
   assets:
     - assets/hafez/
   
-  fonts:
-    - family: Vazir
-      fonts:
-        - asset: assets/fonts/Vazir-Regular.ttf
-        - asset: assets/fonts/Vazir-Bold.ttf
-          weight: 700
+  # Vazir font files were declared here but never committed (assets/fonts/
+  # does not exist), which breaks asset bundling; the theme already loads
+  # Vazirmatn via google_fonts, so the declaration is removed.

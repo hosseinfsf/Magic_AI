@@ -5,6 +5,8 @@ import '../core/theme/app_theme.dart';
 import '../providers/settings_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/chat_provider.dart';
+import '../services/ai/ai_registry.dart';
+import '../services/ai/ai_settings.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -24,6 +26,8 @@ class SettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               _buildAiSettingsCard(context, settings),
+              const SizedBox(height: 16),
+              _buildByokCard(context),
               const SizedBox(height: 16),
               _buildFloatingIconCard(settings),
               const SizedBox(height: 16),
@@ -171,6 +175,92 @@ class SettingsScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// کارت کلیدهای شخصی (BYOK): Gemini/Groq/OpenRouter/سفارشی با fallback خودکار.
+  /// منتقل‌شده از MY_Mana؛ کلیدها فقط روی گوشی کاربر ذخیره می‌شوند.
+  Widget _buildByokCard(BuildContext context) {
+    return Consumer<AiSettings>(
+      builder: (context, ai, _) {
+        return Card(
+          color: AppTheme.bgCard,
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('کلیدهای شخصی AI (BYOK)',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                const Text(
+                    'کلید رایگان خودت را بگذار؛ اگر یکی جواب نداد، خودکار بعدی امتحان می‌شود و در پایان حالت آفلاین پاسخ می‌دهد.',
+                    style: TextStyle(color: AppTheme.textSecondary)),
+                const SizedBox(height: 12),
+                for (final provider in AiRegistry.all)
+                  if (provider.requiresApiKey) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(provider.label,
+                              style: const TextStyle(color: Colors.white)),
+                        ),
+                        IconButton(
+                          tooltip: 'اولویت اول شود',
+                          icon: const Icon(Icons.arrow_upward,
+                              color: AppTheme.secondaryGold),
+                          onPressed: () => ai.moveToTop(provider.id),
+                        ),
+                        Switch(
+                          value: ai.isEnabled(provider.id),
+                          onChanged: (v) => ai.setEnabled(provider.id, v),
+                          activeThumbColor: AppTheme.primaryPurple,
+                        ),
+                      ],
+                    ),
+                    TextField(
+                      obscureText: true,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        labelText: 'API Key — ${provider.description}',
+                        labelStyle:
+                            const TextStyle(color: AppTheme.textSecondary),
+                        filled: true,
+                        fillColor: AppTheme.bgDark.withValues(alpha: 0.5),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none),
+                      ),
+                      onSubmitted: (v) {
+                        ai.setApiKey(provider.id, v.trim());
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('کلید ذخیره و فعال شد!')));
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                TextField(
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'آدرس سرویس سفارشی (OpenAI-compatible)',
+                    labelStyle:
+                        const TextStyle(color: AppTheme.textSecondary),
+                    filled: true,
+                    fillColor: AppTheme.bgDark.withValues(alpha: 0.5),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none),
+                  ),
+                  onSubmitted: (v) => ai.setCustomBaseUrl(v.trim()),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
