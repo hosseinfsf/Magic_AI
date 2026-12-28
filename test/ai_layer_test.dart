@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mana_ai_assistant/services/ai/ai_registry.dart';
 import 'package:mana_ai_assistant/services/ai/ai_service.dart';
 import 'package:mana_ai_assistant/services/ai/ai_settings.dart';
+import 'package:mana_ai_assistant/services/ai/ai_provider.dart';
 import 'package:mana_ai_assistant/services/ai/chat_message.dart';
+import 'package:mana_ai_assistant/services/ai/providers/custom_paid_provider.dart';
 import 'package:mana_ai_assistant/utils/jalali.dart';
 
 void main() {
@@ -28,6 +30,42 @@ void main() {
           ['gemini', 'groq', 'openrouter', 'custom_paid', 'offline']);
       expect(AiRegistry.byId('offline').requiresApiKey, isFalse);
       expect(AiRegistry.byId('ناموجود').id, 'offline');
+    });
+  });
+
+  group('AiSettings.sanitizePriority', () {
+    test('شناسه ناشناخته/تکراری حذف و پرووایدر گمشده اضافه می‌شود', () {
+      expect(
+        AiSettings.sanitizePriority(['groq', 'ناموجود', 'groq', 'gemini']),
+        ['groq', 'gemini', 'openrouter', 'custom_paid', 'offline'],
+      );
+      expect(AiSettings.sanitizePriority(null), AiRegistry.defaultPriority);
+      expect(AiSettings.sanitizePriority([]), AiRegistry.defaultPriority);
+    });
+  });
+
+  group('ManaCustomPaidProvider.validateBaseUrl', () {
+    test('HTTPS و localhost پذیرفته، HTTP عمومی رد می‌شود', () {
+      expect(
+          ManaCustomPaidProvider.validateBaseUrl(
+                  'https://api.example.com/v1/chat/completions')
+              .host,
+          'api.example.com');
+      expect(
+          ManaCustomPaidProvider.validateBaseUrl('http://localhost:11434/v1')
+              .host,
+          'localhost');
+      expect(ManaCustomPaidProvider.validateBaseUrl('').scheme, 'https');
+      expect(
+          () => ManaCustomPaidProvider.validateBaseUrl(
+              'http://api.example.com/v1'),
+          throwsA(isA<AiProviderException>()));
+      expect(() => ManaCustomPaidProvider.validateBaseUrl('not a url'),
+          throwsA(isA<AiProviderException>()));
+      expect(
+          () => ManaCustomPaidProvider.validateBaseUrl(
+              'https://user:pass@api.example.com/v1'),
+          throwsA(isA<AiProviderException>()));
     });
   });
 

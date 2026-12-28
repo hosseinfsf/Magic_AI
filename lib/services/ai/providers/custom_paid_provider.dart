@@ -26,6 +26,29 @@ class ManaCustomPaidProvider implements ManaAiProvider {
 
   static const defaultBaseUrl = 'https://api.openai.com/v1/chat/completions';
 
+  /// اعتبارسنجی آدرس سرویس سفارشی قبل از ارسال کلید API.
+  /// کلید نباید روی HTTP ساده (متن باز) فرستاده شود؛ فقط HTTPS مجاز است،
+  /// به‌جز localhost برای توسعه‌ی محلی.
+  static Uri validateBaseUrl(String? baseUrl) {
+    final raw = (baseUrl == null || baseUrl.trim().isEmpty)
+        ? defaultBaseUrl
+        : baseUrl.trim();
+    final uri = Uri.tryParse(raw);
+    if (uri == null || uri.host.isEmpty) {
+      throw AiProviderException('آدرس سرویس سفارشی معتبر نیست.');
+    }
+    final isLocalhost =
+        uri.host == 'localhost' || uri.host == '127.0.0.1' || uri.host == '::1';
+    if (uri.scheme != 'https' && !(uri.scheme == 'http' && isLocalhost)) {
+      throw AiProviderException(
+          'آدرس سرویس سفارشی باید HTTPS باشد تا کلید API روی شبکه‌ی باز فرستاده نشود.');
+    }
+    if (uri.userInfo.isNotEmpty) {
+      throw AiProviderException('آدرس سرویس سفارشی نباید نام کاربری/رمز داشته باشد.');
+    }
+    return uri;
+  }
+
   @override
   Future<String> send({
     required List<AiChatMessage> messages,
@@ -33,7 +56,7 @@ class ManaCustomPaidProvider implements ManaAiProvider {
     String? model,
     String? baseUrl,
   }) async {
-    final uri = Uri.parse((baseUrl == null || baseUrl.isEmpty) ? defaultBaseUrl : baseUrl);
+    final uri = validateBaseUrl(baseUrl);
     final res = await http
         .post(
           uri,
@@ -49,7 +72,7 @@ class ManaCustomPaidProvider implements ManaAiProvider {
         .timeout(const Duration(seconds: 40));
 
     if (res.statusCode != 200) {
-      throw AiProviderException('سرویس پولی خطا داد (${res.statusCode}): ${res.body}');
+      throw AiProviderException('سرویس پولی خطا داد (${res.statusCode}).');
     }
     final data = jsonDecode(utf8.decode(res.bodyBytes));
     try {

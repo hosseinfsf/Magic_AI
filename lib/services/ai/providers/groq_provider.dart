@@ -44,7 +44,7 @@ class ManaGroqProvider implements ManaAiProvider {
         .timeout(const Duration(seconds: 30));
 
     if (res.statusCode != 200) {
-      throw AiProviderException('Groq خطا داد (${res.statusCode}): ${res.body}');
+      throw AiProviderException('Groq خطا داد (${res.statusCode}).');
     }
     final data = jsonDecode(utf8.decode(res.bodyBytes));
     try {

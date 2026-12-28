@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required in release builds for AI providers (BYOK), Firebase and
+         any network call; debug/profile manifests already declare it. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="mana_ai_assistant"
         android:name="${applicationName}"

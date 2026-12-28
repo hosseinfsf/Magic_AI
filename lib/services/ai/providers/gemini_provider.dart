@@ -29,8 +29,9 @@ class ManaGeminiProvider implements ManaAiProvider {
     String? baseUrl,
   }) async {
     final m = model ?? defaultModel;
+    // کلید در هدر فرستاده می‌شود، نه در URL (URLها در لاگ‌ها ثبت می‌شوند).
     final uri = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$apiKey');
+        'https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(m)}:generateContent');
 
     // جمینای فرمت پیام‌ها رو به‌صورت contents با role user/model می‌خواد؛
     // پیام‌های system رو به ابتدای اولین پیام کاربر می‌چسبونیم.
@@ -53,11 +54,16 @@ class ManaGeminiProvider implements ManaAiProvider {
     }
 
     final res = await http
-        .post(uri, headers: {'Content-Type': 'application/json'}, body: jsonEncode({'contents': contents}))
+        .post(uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: jsonEncode({'contents': contents}))
         .timeout(const Duration(seconds: 30));
 
     if (res.statusCode != 200) {
-      throw AiProviderException('Gemini خطا داد (${res.statusCode}): ${res.body}');
+      throw AiProviderException('Gemini خطا داد (${res.statusCode}).');
     }
     final data = jsonDecode(utf8.decode(res.bodyBytes));
     try {

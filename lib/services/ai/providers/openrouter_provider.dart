@@ -45,7 +45,7 @@ class ManaOpenRouterProvider implements ManaAiProvider {
         .timeout(const Duration(seconds: 30));
 
     if (res.statusCode != 200) {
-      throw AiProviderException('OpenRouter خطا داد (${res.statusCode}): ${res.body}');
+      throw AiProviderException('OpenRouter خطا داد (${res.statusCode}).');
     }
     final data = jsonDecode(utf8.decode(res.bodyBytes));
     try {

@@ -37,10 +37,25 @@ class AiSettings extends ChangeNotifier {
       _models[p.id] = prefs.getString('$_kModelPrefix${p.id}') ?? p.defaultModel;
       _enabled[p.id] = prefs.getBool('$_kEnabledPrefix${p.id}') ?? !p.requiresApiKey;
     }
-    _priority = prefs.getStringList(_kPriority) ?? AiRegistry.defaultPriority;
+    _priority = sanitizePriority(prefs.getStringList(_kPriority));
     _customBaseUrl = prefs.getString(_kCustomBaseUrl) ?? '';
     _loaded = true;
     notifyListeners();
+  }
+
+  /// اولویت ذخیره‌شده ممکن است از نسخه‌ی قدیمی باشد: شناسه‌ی ناشناخته یا
+  /// تکراری حذف و پرووایدرهای جدید (که در لیست نیستند) به انتها اضافه می‌شوند،
+  /// وگرنه پرووایدر جدید هیچ‌وقت در زنجیره‌ی fallback نمی‌آید.
+  static List<String> sanitizePriority(List<String>? saved) {
+    final known = AiRegistry.defaultPriority;
+    final result = <String>[];
+    for (final id in saved ?? const <String>[]) {
+      if (known.contains(id) && !result.contains(id)) result.add(id);
+    }
+    for (final id in known) {
+      if (!result.contains(id)) result.add(id);
+    }
+    return result;
   }
 
   Future<void> setApiKey(String providerId, String key) async {

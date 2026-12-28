@@ -22,24 +22,26 @@ class AiService {
     final chain = settings.activeChain;
     final orderedIds = chain.isNotEmpty ? chain : ['offline'];
 
-    Object? lastError;
-    for (var i = 0; i < orderedIds.length; i++) {
-      final id = orderedIds[i];
+    var attempted = 0;
+    for (final id in orderedIds) {
       final provider = AiRegistry.byId(id);
       try {
         final key = settings.apiKeyFor(id);
         if (provider.requiresApiKey && key.trim().isEmpty) {
           continue; // بدون کلید، این یکی رو رد کن
         }
+        attempted++;
         final text = await provider.send(
           messages: messages,
           apiKey: key,
           model: settings.modelFor(id),
           baseUrl: id == 'custom_paid' ? settings.customBaseUrl : null,
         );
-        return AiChatResult(text, id, i > 0);
-      } catch (e) {
-        lastError = e;
+        if (text.trim().isEmpty) {
+          continue; // پاسخ خالی یعنی این پرووایدر عملاً جواب نداده؛ بعدی
+        }
+        return AiChatResult(text, id, attempted > 1);
+      } catch (_) {
         continue; // برو سراغ پرووایدر بعدی توی زنجیره
       }
     }
